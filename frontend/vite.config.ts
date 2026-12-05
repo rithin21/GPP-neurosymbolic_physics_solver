@@ -16,7 +16,10 @@ export default defineConfig({
     // During `npm run dev` the FastAPI backend stays on :8000; proxy the API
     // so the frontend can call relative /api paths in both dev and build.
     proxy: {
-      "/api": { target: "http://127.0.0.1:8000", changeOrigin: true },
+      "/api": {
+        target: process.env.CALCMATE_API_URL ?? "http://127.0.0.1:8000",
+        changeOrigin: true,
+      },
     },
   },
   build: {

@@ -1,3 +1,13 @@
+"""Plain data that flows between the pipeline's phases.
+
+No behaviour lives here beyond JSON serialisation: every class is a frozen
+dataclass, so a value handed to the next phase can never be mutated behind
+the previous phase's back.
+
+Flow:  ExtractedProblem -> ReasoningResult -> Solution
+       (with PhaseTrace entries recorded along the way)
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -36,15 +46,6 @@ class ExtractedProblem:
                 for key, quantity in self.quantities.items()
             },
         }
-
-
-@dataclass(frozen=True)
-class EquationCandidate:
-    node_id: str
-    expression: str
-    unknown: str
-    known_symbols: set[str]
-    law_node: str
 
 
 @dataclass(frozen=True)
@@ -94,15 +95,42 @@ class UnitValidation:
 
 @dataclass(frozen=True)
 class PhaseTrace:
+    """One line of the solve's audit trail. ``phase`` is a calcmate.phases.Phase value."""
+
     phase: str
-    status: str
+    status: str  # "ok" | "blocked" | "skipped"
     detail: str
+
+    @classmethod
+    def ok(cls, phase: str, detail: str) -> "PhaseTrace":
+        return cls(phase=phase, status="ok", detail=detail)
+
+    @classmethod
+    def blocked(cls, phase: str, detail: str) -> "PhaseTrace":
+        return cls(phase=phase, status="blocked", detail=detail)
+
+    @classmethod
+    def skipped(cls, phase: str, detail: str) -> "PhaseTrace":
+        return cls(phase=phase, status="skipped", detail=detail)
+
+
+@dataclass(frozen=True)
+class ReasoningResult:
+    """A verified answer path, from the graph solver or a borrowed case."""
+
+    problem: ExtractedProblem
+    constraints_fired: list[str]
+    steps: list[SolutionStep]
+    law_nodes: list[str]
+    unit_validation: UnitValidation
+    phase_trace: list[PhaseTrace]
+    was_under_constrained: bool = False
+    was_contradiction: bool = False
 
 
 @dataclass(frozen=True)
 class AttemptLog:
     problem_text: str
-    overlay_id: str
     law_nodes_used: list[str]
     constraints_fired: list[str]
     was_under_constrained: bool
@@ -113,7 +141,6 @@ class AttemptLog:
 @dataclass(frozen=True)
 class Solution:
     problem: ExtractedProblem
-    overlay_id: str
     applied_constraints: list[str]
     steps: list[SolutionStep]
     answer_symbol: str
@@ -130,10 +157,12 @@ class Solution:
     was_contradiction: bool = False
     was_unresolved: bool = False
     fallback_case_id: str | None = None
+    # Set only on unresolved attempts: the graph traversal explaining what
+    # was known and what each candidate equation was missing.
+    diagnosis: dict[str, Any] | None = None
 
     def to_jsonable(self) -> dict[str, Any]:
         return {
-            "overlay_id": self.overlay_id,
             "extraction": self.problem.to_jsonable(),
             "applied_constraints": self.applied_constraints,
             "steps": [
@@ -181,4 +210,5 @@ class Solution:
             "was_contradiction": self.was_contradiction,
             "was_unresolved": self.was_unresolved,
             "fallback_case_id": self.fallback_case_id,
+            "diagnosis": self.diagnosis,
         }

@@ -1,7 +1,7 @@
 import unittest
 
 from calcmate.models import Quantity, SolutionStep
-from calcmate.verification import DimensionalVerifier
+from calcmate.units import DimensionalVerifier
 
 
 def _step(equation: str, solved_symbol: str, unit: str) -> SolutionStep:

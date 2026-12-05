@@ -1,5 +1,4 @@
 const problem = document.querySelector("#problem");
-const overlay = document.querySelector("#overlay");
 const solveButton = document.querySelector("#solve");
 const answer = document.querySelector("#answer");
 const extraction = document.querySelector("#extraction");
@@ -19,7 +18,6 @@ solveButton.addEventListener("click", async () => {
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({
       text: problem.value,
-      overlay_id: overlay.value,
       correct: true
     })
   });
@@ -31,7 +29,8 @@ solveButton.addEventListener("click", async () => {
   }
 
   const data = await response.json();
-  answer.textContent = data.narration;
+  // Narration sections start with "## Heading"; drop the markers for plain text.
+  answer.textContent = data.narration.replace(/^#{1,6}\s+/gm, "");
   extraction.textContent = JSON.stringify(data.extraction, null, 2);
   graph.textContent = JSON.stringify({
     constraints: data.applied_constraints,

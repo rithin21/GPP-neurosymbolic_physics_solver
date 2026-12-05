@@ -20,7 +20,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from calcmate.program_executor import ProgramExecutor  # noqa: E402
+from calcmate.reasoning.program_executor import ProgramExecutor  # noqa: E402
 
 CANONICAL_SYMBOLS = {"u", "v", "a", "t", "s"}
 

@@ -14,11 +14,9 @@ import unittest
 # regardless of whether GROQ_API_KEY happens to be set. See test_reasoning.py.
 os.environ["CALCMATE_USE_DSPY_NARRATOR"] = "0"
 
-from calcmate.knowledge_graph import load_default_graph  # noqa: E402
 from calcmate.models import ExtractedProblem, Quantity  # noqa: E402
-from calcmate.overlay import load_overlay  # noqa: E402
 from calcmate.pipeline import CalcMatePipeline  # noqa: E402
-from calcmate.reasoning import PhysicsReasoner  # noqa: E402
+from calcmate.reasoning import choose_physical_root  # noqa: E402
 
 
 class _FixtureExtractor:
@@ -54,7 +52,6 @@ class QuadraticRootSignTests(unittest.TestCase):
         solution = pipeline.solve(
             "A luggage cart starts from rest and accelerates at 0.5 m/s^2 to cover 16 metres. "
             "How long does it take?",
-            "ncert",
         )
         self.assertAlmostEqual(solution.answer_value, 8.0, places=3)
 
@@ -64,16 +61,14 @@ class QuadraticRootSignTests(unittest.TestCase):
         solution = pipeline.solve(
             "A cricket ball is thrown upward and reaches a maximum height of 19.6 m. "
             "What was its initial velocity?",
-            "ncert",
         )
         self.assertAlmostEqual(solution.answer_value, 19.6, places=3)
 
     def test_signed_displacement_is_left_alone(self):
         # s keeps its sign: a projectile's net displacement can be negative and
         # must not be coerced positive by the root-selection rule.
-        reasoner = PhysicsReasoner(load_default_graph())
-        self.assertEqual(reasoner._choose_root("s", [-5.0, 5.0]), -5.0)
-        self.assertEqual(reasoner._choose_root("t", [-5.0, 5.0]), 5.0)
+        self.assertEqual(choose_physical_root("s", [-5.0, 5.0]), -5.0)
+        self.assertEqual(choose_physical_root("t", [-5.0, 5.0]), 5.0)
 
 
 class UniformMotionEquationGateTests(unittest.TestCase):
@@ -89,7 +84,6 @@ class UniformMotionEquationGateTests(unittest.TestCase):
         solution = pipeline.solve(
             "A rowing boat glides toward the jetty at 3 m/s with an acceleration of "
             "-0.6 m/s^2 and comes to rest in 5 seconds. How far does it glide?",
-            "ncert",
         )
         self.assertAlmostEqual(solution.answer_value, 7.5, places=3)
         self.assertNotIn("eq_s_vt", [step.equation_node for step in solution.steps])
@@ -100,7 +94,6 @@ class UniformMotionEquationGateTests(unittest.TestCase):
         )
         solution = pipeline.solve(
             "A tram moves at a constant speed of 12 m/s for 4 seconds. How far does it travel?",
-            "ncert",
         )
         self.assertAlmostEqual(solution.answer_value, 48.0, places=3)
 
@@ -113,7 +106,7 @@ class CaseFallbackCorroborationTests(unittest.TestCase):
         # nothing about falling. Borrowing their u=0 / a=-9.8 previously
         # returned a confident -122.5 m for an under-constrained problem.
         pipeline = CalcMatePipeline(extractor=_FixtureExtractor({"t": (5, "s")}, "s"))
-        solution = pipeline.solve("An object moves for 5 seconds. How far does it go?", "ncert")
+        solution = pipeline.solve("An object moves for 5 seconds. How far does it go?")
         self.assertTrue(solution.was_unresolved)
         self.assertIsNone(solution.answer_value)
         self.assertIsNone(solution.fallback_case_id)
@@ -129,7 +122,6 @@ class OutputUnitPhrasingTests(unittest.TestCase):
         )
         solution = pipeline.solve(
             "A car cruises along a highway at 90 km/h. How many minutes does it take to cover 45 km?",
-            "ncert",
         )
         self.assertEqual(solution.answer_unit, "min")
         self.assertAlmostEqual(solution.answer_value, 30.0, places=3)
@@ -143,7 +135,6 @@ class DimensionalVerificationTests(unittest.TestCase):
         pipeline = CalcMatePipeline(extractor=_FixtureExtractor({"u": (20, "m/s")}, "s"))
         solution = pipeline.solve(
             "A ball is thrown upward with initial velocity 20 m/s. Find the maximum height.",
-            "ncert",
         )
         detail = next(t.detail for t in solution.phase_trace if t.phase == "7_unit_validation")
         self.assertIn("Dimensional balance held", detail)
@@ -154,7 +145,7 @@ class MergedCorpusTests(unittest.TestCase):
     """Both case schemas must reach the shared pool through one normalizer."""
 
     def test_both_schemas_load_with_flat_structural_fields(self):
-        from calcmate.case_graph import load_all_cases
+        from calcmate.cases import load_all_cases
 
         cases = load_all_cases()
         v2 = [case for case in cases if case.get("reasoning_program")]

@@ -1,14 +1,14 @@
 import unittest
 
-from calcmate.extraction import DSPyPhysicsExtractor
+from calcmate.extraction import ExtractionNormalizer
 
 
 class ExtractionNormalizationTests(unittest.TestCase):
     def setUp(self):
-        self.extractor = DSPyPhysicsExtractor.__new__(DSPyPhysicsExtractor)
+        self.normalizer = ExtractionNormalizer()
 
     def test_find_speed_uses_plain_grade_6_7_target(self):
-        problem = self.extractor._to_problem(
+        problem = self.normalizer.normalize(
             "A bus travels 18 km in half an hour. Find speed.",
             {
                 "knowns_raw": {"distance": 18, "time": 0.5},
@@ -25,7 +25,7 @@ class ExtractionNormalizationTests(unittest.TestCase):
         self.assertEqual(set(problem.quantities), {"distance", "time"})
 
     def test_find_distance_and_find_time_use_plain_targets(self):
-        distance_problem = self.extractor._to_problem(
+        distance_problem = self.normalizer.normalize(
             "A child walks at constant speed for 10 seconds. Find distance.",
             {
                 "knowns_raw": {"speed": 2, "time": 10},
@@ -34,7 +34,7 @@ class ExtractionNormalizationTests(unittest.TestCase):
                 "matched_trigger_phrases": ["constant speed"],
             },
         )
-        time_problem = self.extractor._to_problem(
+        time_problem = self.normalizer.normalize(
             "A runner covers 100 m at uniform motion. Find time.",
             {
                 "knowns_raw": {"distance": 100, "speed": 5},
@@ -52,7 +52,7 @@ class ExtractionNormalizationTests(unittest.TestCase):
         self.assertIn("uniform motion", time_problem.trigger_phrases)
 
     def test_rest_phrases_are_recognized_without_changing_acceleration_schema(self):
-        grade_problem = self.extractor._to_problem(
+        grade_problem = self.normalizer.normalize(
             "A cart starts from rest, moves, and comes to rest during the journey. Find time.",
             {
                 "knowns_raw": {"distance": 20, "speed": 4},
@@ -61,7 +61,7 @@ class ExtractionNormalizationTests(unittest.TestCase):
                 "matched_trigger_phrases": [],
             },
         )
-        acceleration_problem = self.extractor._to_problem(
+        acceleration_problem = self.normalizer.normalize(
             "A car starts from rest and accelerates at 2 m/s^2 for 5 s. Find the final velocity.",
             {
                 "knowns_raw": {"u": 0, "a": 2, "t": 5},

@@ -62,8 +62,9 @@ push. It is now a normal fast-forward.
 ## 3. Architecture — the nine-phase pipeline
 
 Everything funnels through `CalcMatePipeline.solve()` in
-`calcmate/pipeline.py`. Reading that method top to bottom is the fastest way
-to relearn the system.
+`calcmate/pipeline/pipeline.py`. Reading that method top to bottom is the fastest way
+to relearn the system. (Module names below are from before the 2026-11-28
+SOLID refactor; section 11 and CLAUDE.md have the current file map.)
 
 1. **Extraction** (`extraction.py`, LLM) — DSPy + Groq returns strict JSON:
    `knowns_raw`, `units`, `source_text` spans, `unknown_hint`,
@@ -84,8 +85,8 @@ to relearn the system.
    solve it, add the result to knowns. Max 20 iterations.
    - **5a/5b** on failure: retrieve similar cases, try borrowing their
      equation (`fallback_solver.py`), gated on text corroboration.
-6. **Path reconstruction** — the active overlay (`ncert` / `jee`) picks which
-   valid path to present.
+6. **Path reconstruction** — only the step that solves the target is shown.
+   (Institution overlays, NCERT/JEE, were removed on 2026-11-29.)
 7. **Dimensional verification** (`verification.py`) — per-equation balance +
    per-substitution unit consistency + final-answer check.
    - **7b.** Output unit conversion (SI → "in km/h").
@@ -237,7 +238,7 @@ live one, so a fresh clone does not 404 on first solve.
 
 ### 9.1 `eq_s_vt` gate has a hole — highest priority
 
-File: `calcmate/reasoning.py`
+File: `calcmate/reasoning/equation_rules.py` (`UniformMotionOnlyRule`)
 
 `eq_s_vt` is `s = v*t`, the **uniform-motion** distance law, valid only when
 acceleration is zero. The gate:
@@ -375,21 +376,26 @@ Only **1 of 28** questions genuinely needs vision. Graphs are not the blocker;
 ## 11. Key files
 
 ```
-calcmate/pipeline.py          orchestration, the nine phases
-calcmate/reasoning.py         constraint resolution, SymPy closure, physics gates
-calcmate/extraction.py        LLM boundary + deterministic repair layer
-calcmate/knowledge_graph.py   graph loader and validator
-calcmate/verification.py      DimensionalVerifier (3 levels of check)
-calcmate/units.py             Pint SI normalization + output conversion
-calcmate/text_patterns.py     inflection-tolerant phrase regex
-calcmate/retrieval.py         TF-IDF / FAISS / in-memory retrievers
-calcmate/fallback_solver.py   case-based fallback, corroboration-gated
-calcmate/case_graph.py        node2vec + the two-schema corpus normalizer
-calcmate/server.py            FastAPI; serves frontend/dist with SPA fallback
+calcmate/pipeline/pipeline.py         orchestration, the nine phases (start here)
+calcmate/pipeline/stages/             one class per stage
+calcmate/pipeline/factory.py          builds every default component
+calcmate/reasoning/                   constraints, forward chaining, physics gates, diagnosis
+calcmate/extraction/                  LLM boundary + deterministic repair rules
+calcmate/knowledge/graph.py           graph loader and validator
+calcmate/units/verification.py        DimensionalVerifier (3 levels of check)
+calcmate/units/conversion.py          Pint SI normalization + output conversion
+calcmate/text_patterns.py             inflection-tolerant phrase regex
+calcmate/retrieval/                   TF-IDF / FAISS / in-memory retrievers
+calcmate/fallback/case_fallback.py    case-based fallback, corroboration-gated
+calcmate/cases/                       two-schema corpus normalizer + node2vec
+calcmate/narration/                   LLM -> template narration chain
+calcmate/server.py                    FastAPI; serves frontend/dist with SPA fallback
 data/kinematics_graph.json    9 equations, 7 constraints, 3 concepts
 data/cases/                   484 solved cases across two schemas
 frontend/src/pages/           Login, Dashboard, Subjects, Solver
-frontend/src/lib/api.ts       typed client + display helpers + LaTeX stripper
+frontend/src/lib/api/          typed client + response types
+frontend/src/lib/presentation.ts / narration.ts   display helpers / LaTeX stripper
+frontend/src/components/solver/   the Solver page's components
 frontend/src/lib/mock-analytics.ts   ⚠️ all dashboard data, clearly marked
 scripts/evaluate_pipeline.py      end-to-end accuracy harness
 scripts/evaluate_ranking_baselines.py  ranking + verification measurements

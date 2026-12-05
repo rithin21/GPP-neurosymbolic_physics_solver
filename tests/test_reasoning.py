@@ -48,7 +48,6 @@ class ReasoningTests(unittest.TestCase):
         pipeline = CalcMatePipeline(extractor=FixtureExtractor())
         solution = pipeline.solve(
             "A ball is thrown upward with initial velocity 20 m/s. Find the maximum height.",
-            "jee",
         )
 
         self.assertEqual(solution.answer_symbol, "s")
@@ -57,11 +56,10 @@ class ReasoningTests(unittest.TestCase):
         self.assertIn("constraint_free_fall_upward_a_minus_g", solution.applied_constraints)
         self.assertEqual(solution.steps[0].equation_node, "eq_v2_u2_2as")
 
-    def test_ncert_prefers_first_equation_when_possible(self):
+    def test_from_rest_uses_first_equation_and_given_find_narration(self):
         pipeline = CalcMatePipeline(extractor=FixtureExtractor())
         solution = pipeline.solve(
             "A car starts from rest and accelerates at 2 m/s^2 for 5 s. Find the final velocity.",
-            "ncert",
         )
 
         self.assertEqual(solution.answer_symbol, "v")
@@ -69,22 +67,21 @@ class ReasoningTests(unittest.TestCase):
         self.assertEqual(solution.steps[0].equation_node, "eq_v_u_at")
         self.assertIn("Given:", solution.narration)
 
-    def test_jee_overlay_keeps_concise_narration(self):
+    def test_distance_given_uses_third_equation(self):
         pipeline = CalcMatePipeline(extractor=FixtureExtractor())
         solution = pipeline.solve(
             "A train moving at initial velocity 10 m/s accelerates at 2 m/s^2 over 50 m. Find the final velocity.",
-            "jee",
         )
 
         self.assertEqual(solution.answer_symbol, "v")
+        self.assertEqual(solution.answer_value, 17.3205)
         self.assertEqual(solution.steps[0].equation_node, "eq_v2_u2_2as")
-        self.assertEqual(solution.narration.strip(), "v = 17.3205 m/s.")
+        self.assertIn("v = 17.3205 m/s", solution.narration)
 
     def test_nine_phase_trace_and_unit_validation_are_returned(self):
         pipeline = CalcMatePipeline(extractor=FixtureExtractor())
         solution = pipeline.solve(
             "A car starts from rest and accelerates at 2 m/s^2 for 5 s. Find the final velocity.",
-            "ncert",
         )
 
         phases = [trace.phase for trace in solution.phase_trace]
@@ -121,7 +118,6 @@ class ReasoningTests(unittest.TestCase):
         pipeline = CalcMatePipeline(extractor=UnderConstrainedExtractor())
         solution = pipeline.solve(
             "A ball has initial velocity 20 m/s. Find the maximum height.",
-            "ncert",
         )
 
         phases = [trace.phase for trace in solution.phase_trace]

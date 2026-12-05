@@ -9,7 +9,6 @@ create table attempts (
     student_id uuid references students(id),
     problem_id uuid,
     problem_text text not null,
-    overlay_id text not null,
     constraints_fired text[] not null default '{}',
     was_under_constrained boolean not null default false,
     was_contradiction boolean not null default false,

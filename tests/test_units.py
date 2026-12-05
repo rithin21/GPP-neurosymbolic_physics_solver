@@ -61,7 +61,6 @@ class UnitAwarePipelineTests(unittest.TestCase):
         pipeline = CalcMatePipeline(extractor=_BusExtractor())
         solution = pipeline.solve(
             "A school bus travels 36 km in 0.75 hours. What is the average speed in km/h?",
-            "ncert",
         )
         self.assertEqual(solution.answer_value, 48.0)
         self.assertEqual(solution.answer_unit, "km/h")
@@ -73,7 +72,6 @@ class UnitAwarePipelineTests(unittest.TestCase):
         pipeline = CalcMatePipeline(extractor=_MayaExtractor())
         solution = pipeline.solve(
             "Maya walks 1.2 km in 20 minutes. What is her average speed in kilometers per minute?",
-            "ncert",
         )
         self.assertEqual(solution.answer_value, 0.06)
         self.assertEqual(solution.answer_unit, "km/min")

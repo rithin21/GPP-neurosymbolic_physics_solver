@@ -85,7 +85,6 @@ def _matches(actual: float | None, expected: float) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Score the pipeline against the schema-v2 corpus.")
     parser.add_argument("--show-failures", action="store_true")
-    parser.add_argument("--overlay", default="ncert")
     args = parser.parse_args()
 
     cases = load_v2_cases()
@@ -105,7 +104,7 @@ def main() -> int:
 
         pipeline = CalcMatePipeline(extractor=_CaseExtractor(case))
         try:
-            solution = pipeline.solve(case["problem_text"], args.overlay)
+            solution = pipeline.solve(case["problem_text"])
         except Exception as exc:  # noqa: BLE001 - a crash is itself a result worth counting
             outcomes["error"] += 1
             failures.append(f"{case['case_id']}: raised {type(exc).__name__}: {exc}")

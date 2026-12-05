@@ -8,7 +8,7 @@ Run:
 
 import argparse
 
-from calcmate.case_graph import (
+from calcmate.cases import (
     DEFAULT_EMBEDDINGS_PATH,
     build_case_graph,
     generate_walks,
